@@ -1,11 +1,7 @@
 package com.vengine.js.parser;
 
 import com.vengine.js.ast.assignment.AssignmentNode;
-import com.vengine.js.ast.binary_operation.AdditionNode;
-import com.vengine.js.ast.binary_operation.CommaNode;
-import com.vengine.js.ast.binary_operation.DivisionNode;
-import com.vengine.js.ast.binary_operation.MultiplicationNode;
-import com.vengine.js.ast.binary_operation.SubtractionNode;
+import com.vengine.js.ast.binary_operation.*;
 import com.vengine.js.ast.conditional_operation.*;
 import com.vengine.js.ast.conditional_operation.if_condition.ElseIfNode;
 import com.vengine.js.ast.conditional_operation.if_condition.IfNode;
@@ -33,10 +29,10 @@ import com.vengine.js.ast.unary_operation.postfix.PostfixDecrementNode;
 import com.vengine.js.ast.unary_operation.postfix.PostfixIncrementNode;
 import com.vengine.js.ast.unary_operation.prefix.*;
 import com.vengine.js.lexer.SyntaxErrorException;
-import com.vengine.js.lexer.Token;
 import com.vengine.js.lexer.TokenType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
@@ -45,8 +41,16 @@ import java.util.List;
 
 public class Parser extends ParserBase {
 
-    public Parser(List<Token> tokens) {
-        super(tokens);
+    private final List<TokenType> shortHandAssignmentTokens = Arrays.asList(
+            TokenType.ADDITION_ASSIGNMENT,
+            TokenType.SUBTRACTION_ASSIGNMENT,
+            TokenType.MULTIPLICATION_ASSIGNMENT,
+            TokenType.DIVISION_ASSIGNMENT,
+            TokenType.MODULUS_ASSIGNMENT
+    );
+
+    public Parser(String source) {
+        super(source);
     }
 
     private List<AbstractNode> statement_list() {
@@ -91,38 +95,37 @@ public class Parser extends ParserBase {
         var left = identifier();
         var token = currentToken;
 
-        eat(TokenType.ASSIGNMENT);
-        return new AssignmentNode(left,assignment_expression(),token);
+        if (token.type==TokenType.ASSIGNMENT) {
+            eat(TokenType.ASSIGNMENT);
+            return new AssignmentNode(left,assignment_expression(),token);
+        }
 
-//        if (token.type==TokenType.ASSIGNMENT) {
-//            eat(TokenType.ASSIGNMENT);
-//            return new AssignmentNode(left,statement(),token);
-//        }
-//
-//        throw new SyntaxErrorException(
-//            "unexpected token, expected assignment operator, but '" + token.type + "' found",
-//            token
-//        );
-//        var shortHandAssignmentTokens =
-//            Arrays.stream(TokenType.values()).filter(TokenType::isShortHandAssignment).toArray(TokenType[]::new);
-//        eat(shortHandAssignmentTokens);
-//
-//        var variableNode = new VariableNode(left,token);
-//        AbstractNode right = statement();
-//        AbstractNode operationNode =
-//            switch (token.type) {
-//                case ADDITION_ASSIGNMENT-> new AdditionNode(variableNode,right,currentToken);
-//                case SUBTRACTION_ASSIGNMENT-> new SubtractionNode(variableNode,right,currentToken);
-//                case MULTIPLICATION_ASSIGNMENT-> new MultiplicationNode(variableNode,right,currentToken);
-//                case DIVISION_ASSIGNMENT-> new DivisionNode(variableNode,right,currentToken);
-//                case AND_ASSIGNMENT-> new AndNode(variableNode,right,currentToken);
-//                case OR_ASSIGNMENT-> new OrNode(variableNode,right,currentToken);
-//                default->
-//                    throw new SyntaxErrorException(
-//                        "internal parser error, unexpected assignment token: " + token.type, token
-//                    );
-//            };
-//        return new AssignmentNode(left,operationNode, token);
+        if (!shortHandAssignmentTokens.contains(token.type)) {
+            throw new SyntaxErrorException(
+                "unexpected token, expected assignment operator, but '" + token.type + "' found",
+                source, token
+            );
+        }
+        eat(token.type);
+
+        var variableNode = new VariableNode(left,token);
+        AbstractNode right = statement();
+        AbstractNode operationNode =
+            switch (token.type) {
+                case ADDITION_ASSIGNMENT-> new AdditionNode(variableNode,right,currentToken);
+                case SUBTRACTION_ASSIGNMENT-> new SubtractionNode(variableNode,right,currentToken);
+                case MULTIPLICATION_ASSIGNMENT-> new MultiplicationNode(variableNode,right,currentToken);
+                case DIVISION_ASSIGNMENT-> new DivisionNode(variableNode,right,currentToken);
+                case AND_ASSIGNMENT-> new AndNode(variableNode,right,currentToken);
+                case OR_ASSIGNMENT-> new OrNode(variableNode,right,currentToken);
+                case MODULUS_ASSIGNMENT-> new ModulusNode(variableNode,right,currentToken);
+                case NOT_EQUALITY-> new NotNode(right,currentToken);
+                default->
+                    throw new SyntaxErrorException(
+                        "internal parser error, unexpected assignment token: " + token.type, source, token
+                    );
+            };
+        return new AssignmentNode(left,operationNode, token);
     }
 
     private String identifier() {
@@ -222,7 +225,7 @@ public class Parser extends ParserBase {
         }
         else if (token.type == TokenType.IDENTIFIER) {
             var nextToken = lookAhead();
-            if (nextToken!=null && nextToken.type==TokenType.ASSIGNMENT) {
+            if (nextToken!=null && (nextToken.type==TokenType.ASSIGNMENT || shortHandAssignmentTokens.contains(nextToken.type))) {
                 result = assignment_statement();
             }
             else {
@@ -239,7 +242,7 @@ public class Parser extends ParserBase {
         else {
             throw new SyntaxErrorException(
                 "unexpected token, expected expression, but '" + token.type + "' found",
-                token
+                source, token
             );
             //result = empty();
         }
@@ -333,12 +336,16 @@ public class Parser extends ParserBase {
         var node = factor();
 
         while (
-            currentToken.type==TokenType.MULTIPLICATION || currentToken.type==TokenType.DIVISION
+            currentToken.type==TokenType.MULTIPLICATION || currentToken.type==TokenType.DIVISION || currentToken.type==TokenType.MODULUS
         ) {
             var token = currentToken;
             if (token.type==TokenType.MULTIPLICATION) {
                 eat(TokenType.MULTIPLICATION);
                 node = new MultiplicationNode(node,factor(),token);
+            }
+            else if (token.type==TokenType.MODULUS) {
+                eat(TokenType.MODULUS);
+                node = new ModulusNode(node,factor(),token);
             }
             else { // token.type==TokenType.DIVISION)
                 eat(TokenType.DIVISION);
@@ -667,27 +674,10 @@ public class Parser extends ParserBase {
         return new InstanceCreationNode(name,arguments,token);
     }
 
-//    private String getRawTokenValue(Token token) {
-//        var indexOfToken = tokens.indexOf(token);
-//        Token previous = null;
-//        Token next = null;
-//        if (indexOfToken>0) previous = tokens.get(indexOfToken-1);
-//        if (indexOfToken<tokens.size()-1) next = tokens.get(indexOfToken+1);
-//        int indexFrom =
-//            previous==null?
-//                currentToken.position-1:
-//                previous.position-1+previous.value.length();
-//        int indexTo =
-//            next==null?
-//                indexFrom+currentToken.value.length()-1:
-//                next.position-1;
-//        return this.program.getSource().substring(indexFrom,indexTo);
-//    }
-
     public List<AbstractNode> parse() {
         var statements = statement_list();
         if (currentToken.type!=TokenType.EOL) {
-            throw new SyntaxErrorException("unexpected symbol",currentToken);
+            throw new SyntaxErrorException("unexpected symbol", source, currentToken);
         }
         return statements;
     }

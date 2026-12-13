@@ -1,5 +1,6 @@
 package com.vengine.js.parser;
 
+import com.vengine.js.lexer.Lexer;
 import com.vengine.js.lexer.SyntaxErrorException;
 import com.vengine.js.lexer.Token;
 import com.vengine.js.lexer.TokenType;
@@ -10,13 +11,15 @@ import java.util.stream.Collectors;
 
 public abstract class ParserBase {
 
+    protected final String source;
     protected final List<Token> tokens;
     protected int pointer = 0;
     protected Token prevousToken;
     protected Token currentToken;
 
-    public ParserBase(List<Token> tokens) {
-        this.tokens = tokens;
+    public ParserBase(String source) {
+        this.source = source;
+        this.tokens = new Lexer(source).parseTokens();
         getNextToken();
     }
 
@@ -38,7 +41,7 @@ public abstract class ParserBase {
         if (!eatIfOfType(type)) {
             throw new SyntaxErrorException(
                     "unexpected token, expected '" + type.name() +"', but '" + currentToken.type + "' found",
-                    currentToken
+                    source, currentToken
             );
         }
     }
@@ -51,7 +54,7 @@ public abstract class ParserBase {
                 "unexpected token, expected one of: " +
                         Arrays.stream(types).map(TokenType::name).collect(Collectors.joining(","))+
                         ", but occurred " + currentToken.type.name(),
-                currentToken
+                source, currentToken
         );
     }
 

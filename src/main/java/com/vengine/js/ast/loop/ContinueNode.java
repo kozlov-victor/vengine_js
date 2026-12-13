@@ -22,11 +22,11 @@ public class ContinueNode extends AbstractNode {
             }
             node = node.getParent();
         }
-        if (!inLoop) {
-            throw new SyntaxErrorException(
-                "inappropriate usage outside of a loop",
-                token
-            );
-        }
+//        if (!inLoop) {
+//            throw new SyntaxErrorException(
+//                "inappropriate usage outside of a loop",
+//                token
+//            );
+//        }
     }
 }

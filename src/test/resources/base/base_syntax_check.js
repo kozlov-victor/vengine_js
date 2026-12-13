@@ -1,8 +1,11 @@
+// variables
 a = (1 + 2) * 2;
 b = a + 2;
 var c;
 var d = c + a + 1;
-var fn = function(a,b,c,d){
+
+// function declaration
+var fn = function fnName(a,b,c,d){
     console.log(a + b + c + d);
     return 1;
 };
@@ -10,17 +13,26 @@ var fn = function(a,b,c,d){
  *
  multiline comment
  */
+// function call
 fn(1,2,3,4);
+
+// objects
 var obj = {};
 obj.a = 1;
 obj.b = 2;
 var obj2 = {a:1, b:2};
 var obj3 = {a:1, b:2, c:{a:1, b:2}};
 var obj4 = {a:1, b:2, c:{a:1, b:2, c:{a:1, b:2}}};
+
+// comma operator
 d = 1,2,3;
+
+// closure
 (function(){
     "closure";
 })("arg1", "arg2");
+
+// arrays
 arr = [];
 arr = [1,2,3,[],4,5];
 arr.push(1);
@@ -38,5 +50,12 @@ arr.unshift(4);
 arr.unshift(5);
 arr.splice(1, 2);
 arr.splice(1, 2, 1, 2, 3);
-// comment 1
-// comment 2
+
+// modulus
+modulus = 7 % 2;
+// short-hand assignments
+a += 1;
+a -= 1;
+a *= 1;
+a /= 1;
+a %= 1;

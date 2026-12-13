@@ -47,12 +47,7 @@ public class Main {
                 arr.splice(1, 2);
                 arr.splice(1, 2, 1, 2, 3);
                 """;
-
-        var tokens = new Lexer(code).parseTokens();
-        for (Token token : tokens) {
-            System.out.println(token);
-        }
-        Parser parser = new Parser(tokens);
+        Parser parser = new Parser(code);
         var ast = parser.parse();
         for (AbstractNode abstractNode : ast) {
             System.out.println(abstractNode);

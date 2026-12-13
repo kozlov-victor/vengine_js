@@ -18,8 +18,8 @@ import java.util.List;
 
 public class JsonParser extends ParserBase {
 
-    public JsonParser(List<Token> tokens) {
-        super(tokens);
+    public JsonParser(String source) {
+        super(source);
     }
 
     public AbstractNode parse() {
@@ -33,7 +33,9 @@ public class JsonParser extends ParserBase {
         else {
             throw new SyntaxErrorException(
                 "unexpected token: " + currentToken.type,
-                currentToken
+                source,
+                currentToken.lineNum,
+                currentToken.colNum
             );
         }
     }

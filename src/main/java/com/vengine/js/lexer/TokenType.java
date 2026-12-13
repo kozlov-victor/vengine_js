@@ -18,6 +18,8 @@ public enum TokenType {
     DOUBLE_AND('&',"&&", false),
     AND_ASSIGNMENT('&',"&=",false),
     DOUBLE_AND_ASSIGNMENT('&',"&&=",false),
+    MODULUS('%'),
+    MODULUS_ASSIGNMENT('%',"%=",false),
     L_PAREN('('),
     R_PAREN(')'),
     L_CURLY('{'),

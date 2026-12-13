@@ -10,8 +10,8 @@ public class BaseTest {
 
     @Test
     void baseSyntaxCheck() {
-        var src = ResourceUtils.readText("base/base_syntax_check.js");
-        var parser = new Parser(new Lexer(src).parseTokens());
+        var source = ResourceUtils.readText("base/base_syntax_check.js");
+        var parser = new Parser(source);
         var program = parser.parse();
         for (AbstractNode abstractNode : program) {
             System.out.println(abstractNode);

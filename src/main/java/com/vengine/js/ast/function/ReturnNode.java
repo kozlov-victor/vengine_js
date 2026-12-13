@@ -28,11 +28,11 @@ public class ReturnNode extends AbstractNode { // todo check if return is in fun
             }
             node = node.getParent();
         }
-        if (!inFunction) {
-            throw new SyntaxErrorException(
-                "inappropriate usage outside of a function",
-                token
-            );
-        }
+//        if (!inFunction) {
+//            throw new SyntaxErrorException(
+//                "inappropriate usage outside of a function",
+//                token
+//            );
+//        }
     }
 }

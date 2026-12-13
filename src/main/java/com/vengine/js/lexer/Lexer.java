@@ -67,7 +67,7 @@ public class Lexer {
     }
 
     private void assertNotEOF() {
-        if (isEOF()) throw new SyntaxErrorException("unexpected end of source", lineNum, colNum);
+        if (isEOF()) throw new SyntaxErrorException("unexpected end of source", source, lineNum, colNum);
     }
 
     private char getNextChar() {
@@ -94,7 +94,7 @@ public class Lexer {
             if (isDigit(nextChar)) result += getNextChar();
             else if (isDot(nextChar)) {
                 if (hasPoint) {
-                    throw new SyntaxErrorException("wrong numeric literal: " + nextChar, lineNum,colNum);
+                    throw new SyntaxErrorException("wrong numeric literal: " + nextChar, source, lineNum, colNum);
                 }
                 hasPoint = true;
                 result += getNextChar();
@@ -131,7 +131,7 @@ public class Lexer {
         var result = new StringBuilder();
         while (true) {
             if (isEOF()) {
-                throw new SyntaxErrorException("unexpected end of string", lineNum, colNum);
+                throw new SyntaxErrorException("unexpected end of string", source, lineNum, colNum);
             }
             var nextChar = getNextChar();
             if (nextChar==firstSymbol) {
@@ -158,7 +158,7 @@ public class Lexer {
                 return;
             }
         }
-        throw new SyntaxErrorException("unexpected end of multi-line comment", lineNum, colNum);
+        throw new SyntaxErrorException("unexpected end of multi-line comment", source, lineNum, colNum);
     }
 
     private Character getNextSignificantChar() {
@@ -225,6 +225,15 @@ public class Lexer {
             }
             else {
                 tok.type = TokenType.MULTIPLICATION;
+            }
+        }
+        else if (ch.equals(TokenType.MODULUS.character)) {
+            if (!isEOF() && lookAhead()==TokenType.EQUALITY.character) {
+                getNextChar();
+                tok.type = TokenType.MODULUS_ASSIGNMENT;
+            }
+            else {
+                tok.type = TokenType.MODULUS;
             }
         }
         else if (ch.equals(TokenType.L_PAREN.character)) {
@@ -364,7 +373,7 @@ public class Lexer {
             tok.value = stringLiteral;
         }
         else {
-            throw new SyntaxErrorException("unexpected symbol: <" + ch + ">", tok);
+            throw new SyntaxErrorException("unexpected symbol: <" + ch + ">", source, lineNum, colNum);
         }
         if (tok.value==null) tok.value = tok.type.val;
         if (tok.value==null) tok.value = String.valueOf(tok.type.character);
