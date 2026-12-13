@@ -1,0 +1,698 @@
+package com.vengine.js.parser;
+
+import com.vengine.js.ast.assignment.AssignmentNode;
+import com.vengine.js.ast.binary_operation.AdditionNode;
+import com.vengine.js.ast.binary_operation.CommaNode;
+import com.vengine.js.ast.binary_operation.DivisionNode;
+import com.vengine.js.ast.binary_operation.MultiplicationNode;
+import com.vengine.js.ast.binary_operation.SubtractionNode;
+import com.vengine.js.ast.conditional_operation.*;
+import com.vengine.js.ast.conditional_operation.if_condition.ElseIfNode;
+import com.vengine.js.ast.conditional_operation.if_condition.IfNode;
+import com.vengine.js.ast.declaration.ArrayDeclarationNode;
+import com.vengine.js.ast.declaration.FunctionDeclarationNode;
+import com.vengine.js.ast.declaration.ObjectDeclarationNode;
+import com.vengine.js.ast.declaration.VarDeclarationNode;
+import com.vengine.js.ast.function.FunctionCallNode;
+import com.vengine.js.ast.function.ReturnNode;
+import com.vengine.js.ast.generic.AbstractNode;
+import com.vengine.js.ast.generic.BlockNode;
+import com.vengine.js.ast.loop.BreakNode;
+import com.vengine.js.ast.loop.ContinueNode;
+import com.vengine.js.ast.loop.ForLoopNode;
+import com.vengine.js.ast.loop.WhileLoopNode;
+import com.vengine.js.ast.object.InstanceCreationNode;
+import com.vengine.js.ast.object.ObjectMethodCallNode;
+import com.vengine.js.ast.object.acceccors.by_index.GetValueByIndexNode;
+import com.vengine.js.ast.object.acceccors.by_index.SetValueByIndexNode;
+import com.vengine.js.ast.object.acceccors.by_literal_name.GetObjectFieldNode;
+import com.vengine.js.ast.object.acceccors.by_literal_name.SetObjectFieldNode;
+import com.vengine.js.ast.terminals.*;
+import com.vengine.js.ast.ternary_operation.TernaryOperationNode;
+import com.vengine.js.ast.unary_operation.postfix.PostfixDecrementNode;
+import com.vengine.js.ast.unary_operation.postfix.PostfixIncrementNode;
+import com.vengine.js.ast.unary_operation.prefix.*;
+import com.vengine.js.lexer.SyntaxErrorException;
+import com.vengine.js.lexer.Token;
+import com.vengine.js.lexer.TokenType;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
+// https://dev.to/j0nimost/making-a-math-interpreter-parser-52j8
+// https://github.com/rspivak/lsbasi/blob/master/part8/python/spi.py
+
+public class Parser extends ParserBase {
+
+    public Parser(List<Token> tokens) {
+        super(tokens);
+    }
+
+    private List<AbstractNode> statement_list() {
+        List<AbstractNode> result = new ArrayList<>();
+        if (currentToken.type==TokenType.L_CURLY) {
+            result.add(block());
+        }
+        else {
+            result.add(statement());
+        }
+
+        while ((prevousToken!=null && prevousToken.endsWithNewLine) || eatIfOfType(TokenType.SEMI)) {
+            if (currentToken.type==TokenType.EOL || currentToken.type==TokenType.R_CURLY) {
+                break;
+            }
+            if (currentToken.type==TokenType.L_CURLY) {
+                result.add(block());
+            }
+            else {
+                result.add(statement());
+            }
+        }
+        return result;
+    }
+
+    private FunctionCallNode function_call_statement(AbstractNode fun) {
+        var token = currentToken;
+        eat(TokenType.L_PAREN);
+        List<AbstractNode> arguments = new ArrayList<>();
+        if (currentToken.type != TokenType.R_PAREN) {
+            arguments.add(assignment_expression());
+        }
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            arguments.add(assignment_expression());
+        }
+        eat(TokenType.R_PAREN);
+        return new FunctionCallNode(fun,arguments,token);
+    }
+
+    private AssignmentNode assignment_statement() {
+        var left = identifier();
+        var token = currentToken;
+
+        eat(TokenType.ASSIGNMENT);
+        return new AssignmentNode(left,assignment_expression(),token);
+
+//        if (token.type==TokenType.ASSIGNMENT) {
+//            eat(TokenType.ASSIGNMENT);
+//            return new AssignmentNode(left,statement(),token);
+//        }
+//
+//        throw new SyntaxErrorException(
+//            "unexpected token, expected assignment operator, but '" + token.type + "' found",
+//            token
+//        );
+//        var shortHandAssignmentTokens =
+//            Arrays.stream(TokenType.values()).filter(TokenType::isShortHandAssignment).toArray(TokenType[]::new);
+//        eat(shortHandAssignmentTokens);
+//
+//        var variableNode = new VariableNode(left,token);
+//        AbstractNode right = statement();
+//        AbstractNode operationNode =
+//            switch (token.type) {
+//                case ADDITION_ASSIGNMENT-> new AdditionNode(variableNode,right,currentToken);
+//                case SUBTRACTION_ASSIGNMENT-> new SubtractionNode(variableNode,right,currentToken);
+//                case MULTIPLICATION_ASSIGNMENT-> new MultiplicationNode(variableNode,right,currentToken);
+//                case DIVISION_ASSIGNMENT-> new DivisionNode(variableNode,right,currentToken);
+//                case AND_ASSIGNMENT-> new AndNode(variableNode,right,currentToken);
+//                case OR_ASSIGNMENT-> new OrNode(variableNode,right,currentToken);
+//                default->
+//                    throw new SyntaxErrorException(
+//                        "internal parser error, unexpected assignment token: " + token.type, token
+//                    );
+//            };
+//        return new AssignmentNode(left,operationNode, token);
+    }
+
+    private String identifier() {
+        var token = currentToken;
+        eat(TokenType.IDENTIFIER);
+        return token.value;
+    }
+
+//    private AbstractNode empty() {
+//        return new EmptyNode(program,this.currentToken);
+//    }
+
+
+    private AbstractNode statement() {
+        var token = currentToken;
+        if (token.type==TokenType.IF_KEY_WORD) {
+            return conditional_expr();
+        }
+        else if (token.type==TokenType.CONTINUE_KEY_WORD) {
+            eat(TokenType.CONTINUE_KEY_WORD);
+            return new ContinueNode(token);
+        }
+        else if (token.type==TokenType.BREAK_KEY_WORD) {
+            eat(TokenType.BREAK_KEY_WORD);
+            return new BreakNode(token);
+        }
+        else if (token.type==TokenType.RETURN_KEY_WORD) {
+            return return_statement();
+        }
+        else if (token.type==TokenType.WHILE_KEY_WORD) {
+            return while_loop();
+        }
+        else if (token.type==TokenType.FOR_KEY_WORD) {
+            return for_loop();
+        }
+        else if (token.type==TokenType.VAR_KEY_WORD) {
+            return var_declaration();
+        }
+        else return expr();
+    }
+
+    private AbstractNode factor() {
+        var token = currentToken;
+        AbstractNode result;
+        // prefix operations
+        if (token.type == TokenType.ADDITION) {
+            eat(TokenType.ADDITION);
+            result = new UnaryPlusNode(factor(),token);
+        }
+        else if (token.type == TokenType.SUBTRACTION) {
+            eat(TokenType.SUBTRACTION);
+            result = new UnaryMinusNode(factor(),token);
+        }
+        else if (token.type == TokenType.NOT) {
+            eat(token.type);
+            result = new NotNode(factor(),token);
+        }
+        else if (token.type == TokenType.INCREMENT) {
+            eat(TokenType.INCREMENT);
+            var tok = currentToken;
+            var variableNode = new VariableNode(identifier(), tok);
+            result = new PrefixIncrementNode(variableNode,token);
+        }
+        else if (token.type == TokenType.DECREMENT) {
+            eat(TokenType.DECREMENT);
+            var tok = currentToken;
+            var variableNode = new VariableNode(identifier(), tok);
+            result = new PrefixDecrementNode(variableNode ,token);
+        }
+        // leafs
+        else if (token.type == TokenType.NUMERIC_LITERAL) {
+            eat(TokenType.NUMERIC_LITERAL);
+            result = new NumericLiteralNode(token);
+        }
+        else if (token.type == TokenType.UNDEFINED_LITERAL) {
+            eat(TokenType.UNDEFINED_LITERAL);
+            result = new UndefinedLiteralNode(token);
+        }
+        else if (token.type == TokenType.NULL_KEY_WORD) {
+            eat(TokenType.NULL_KEY_WORD);
+            result = new NullLiteralNode(token);
+        }
+        else if (token.type==TokenType.FUNCTION_KEY_WORD) {
+            result = function_declaration();
+        }
+        else if (token.type==TokenType.L_BRACKET) {
+            result = array_declaration();
+        }
+        else if (token.type==TokenType.L_CURLY) {
+            result = object_declaration();
+        }
+        else if (token.type==TokenType.NEW_KEY_WORD) {
+            result = instance_creation();
+        }
+        else if (token.type == TokenType.STRING_LITERAL) {
+            eat(TokenType.STRING_LITERAL);
+            result = new StringLiteralNode(token);
+        }
+        else if (token.type == TokenType.TRUE_LITERAL || token.type == TokenType.FALSE_LITERAL) {
+            eat(token.type);
+            result = new BooleanLiteralNode(token);
+        }
+        else if (token.type == TokenType.IDENTIFIER) {
+            var nextToken = lookAhead();
+            if (nextToken!=null && nextToken.type==TokenType.ASSIGNMENT) {
+                result = assignment_statement();
+            }
+            else {
+                eat(TokenType.IDENTIFIER);
+                result = new VariableNode(token.value, token);
+            }
+        }
+        else if (token.type == TokenType.L_PAREN) {
+            eat(TokenType.L_PAREN);
+            var node = expr();
+            eat(TokenType.R_PAREN);
+            result = node;
+        }
+        else {
+            throw new SyntaxErrorException(
+                "unexpected token, expected expression, but '" + token.type + "' found",
+                token
+            );
+            //result = empty();
+        }
+        return postfix_operator(result);
+    }
+
+    private AbstractNode postfix_operator(AbstractNode node) {
+
+        if (node instanceof VariableNode variableNode) {
+            if (currentToken.type==TokenType.INCREMENT) {
+                eat(TokenType.INCREMENT);
+                return new PostfixIncrementNode(variableNode, currentToken);
+            }
+            else if (currentToken.type==TokenType.DECREMENT) {
+                eat(TokenType.DECREMENT);
+                return new PostfixDecrementNode(variableNode, currentToken);
+            }
+        }
+
+        // chained postfix operations
+        while (
+                currentToken.type==TokenType.L_PAREN ||
+                currentToken.type==TokenType.L_BRACKET || currentToken.type==TokenType.DOT ||
+                currentToken.type==TokenType.QUESTION_DOT
+        ) {
+            // fn call
+            if (currentToken.type==TokenType.L_PAREN) {
+                node = function_call_statement(node);
+            }
+            // array index access
+            else if (currentToken.type==TokenType.L_BRACKET) {
+                var tok = currentToken;
+                eat(TokenType.L_BRACKET);
+                var arrayIndexExpression = expr();
+                eat(TokenType.R_BRACKET);
+                if (currentToken.type==TokenType.ASSIGNMENT) {
+                    eat(TokenType.ASSIGNMENT);
+                    node = new SetValueByIndexNode(node,arrayIndexExpression,false,assignment_expression(),tok);
+                    break;
+                } else {
+                    node = new GetValueByIndexNode(node,arrayIndexExpression,false,tok);
+                }
+            }
+            // dot or ?dot access to method or property or index
+            else {
+                var isOptional = currentToken.type == TokenType.QUESTION_DOT;
+                eat(TokenType.DOT,TokenType.QUESTION_DOT);
+                var tok = currentToken;
+                if (currentToken.type==TokenType.L_BRACKET) { // its ?.[index] access
+                    eat(TokenType.L_BRACKET);
+                    var arrayIndexExpression = expr();
+                    eat(TokenType.R_BRACKET);
+                    if (currentToken.type==TokenType.ASSIGNMENT) {
+                        eat(TokenType.ASSIGNMENT);
+                        node = new SetValueByIndexNode(node,arrayIndexExpression,true,assignment_expression(),tok);
+                        break;
+                    } else {
+                        node = new GetValueByIndexNode(node,arrayIndexExpression,true,tok);
+                    }
+                }
+                else { // its method or property
+                    var memberName = identifier();
+                    var hasLeftParen = eatIfOfType(TokenType.L_PAREN);
+                    if (!hasLeftParen) { // property access
+                        if (currentToken.type==TokenType.ASSIGNMENT) {
+                            eat(TokenType.ASSIGNMENT);
+                            node = new SetObjectFieldNode(node, memberName, assignment_expression(), isOptional, tok);
+                            break;
+                        } else {
+                            node = new GetObjectFieldNode(node, memberName, isOptional, tok);
+                        }
+                    } else { // method call
+                        var arguments = new ArrayList<AbstractNode>();
+                        arguments.add(assignment_expression());
+                        while (currentToken.type==TokenType.COMMA) {
+                            eat(TokenType.COMMA);
+                            arguments.add(assignment_expression());
+                        }
+                        eat(TokenType.R_PAREN);
+                        node = new ObjectMethodCallNode(node, memberName, arguments, isOptional, tok);
+                    }
+                }
+            }
+        }
+        return node;
+    }
+
+    private AbstractNode term() {
+        var node = factor();
+
+        while (
+            currentToken.type==TokenType.MULTIPLICATION || currentToken.type==TokenType.DIVISION
+        ) {
+            var token = currentToken;
+            if (token.type==TokenType.MULTIPLICATION) {
+                eat(TokenType.MULTIPLICATION);
+                node = new MultiplicationNode(node,factor(),token);
+            }
+            else { // token.type==TokenType.DIVISION)
+                eat(TokenType.DIVISION);
+                node = new DivisionNode(node,factor(),token);
+            }
+        }
+        return node;
+    }
+
+    private AbstractNode _expr() {
+        var node = term();
+
+        while (
+            currentToken.type==TokenType.ADDITION || currentToken.type==TokenType.SUBTRACTION
+        ) {
+            var token = currentToken;
+            if (token.type==TokenType.ADDITION) {
+                eat(TokenType.ADDITION);
+                node = new AdditionNode(node,term(),token);
+            }
+            else {
+                eat(TokenType.SUBTRACTION);
+                node = new SubtractionNode(node,term(),token);
+            }
+        }
+        return relational_expr(node);
+    }
+
+    private AbstractNode expr() {
+        var node = assignment_expression();
+        while (currentToken.type==TokenType.COMMA) {
+            var token = currentToken;
+            eat(TokenType.COMMA);
+            node = new CommaNode(node, assignment_expression(), token);
+        }
+        return node;
+    }
+
+    private AbstractNode assignment_expression() {
+        var node = _expr();
+        while (
+            currentToken.type==TokenType.DOUBLE_AND || currentToken.type==TokenType.DOUBLE_OR
+        ) {
+            var token = currentToken;
+            if (token.type==TokenType.DOUBLE_AND) {
+                eat(TokenType.DOUBLE_AND);
+                node = new AndNode(node,_expr(),token);
+            }
+            else {
+                eat(TokenType.DOUBLE_OR);
+                node = new OrNode(node,_expr(),token);
+            }
+        }
+        if (currentToken.type==TokenType.QUESTION) { // ternary operator
+            var tok = currentToken;
+            eat(TokenType.QUESTION);
+            var left = expr();
+            eat(TokenType.COLON);
+            var right = assignment_expression();
+            node = new TernaryOperationNode(node,left,right,tok);
+        }
+        return node;
+    }
+
+    private AbstractNode relational_expr(AbstractNode node) {
+        while (
+                currentToken.type==TokenType.LT || currentToken.type==TokenType.GT ||
+                currentToken.type==TokenType.LTE || currentToken.type==TokenType.GTE ||
+                currentToken.type==TokenType.EQUALITY || currentToken.type==TokenType.NOT_EQUALITY
+        ) {
+            var token = currentToken;
+            if (token.type==TokenType.LT) {
+                eat(TokenType.LT);
+                node = new LessThenNode(node,_expr(),token);
+            }
+            else if (token.type==TokenType.GT) {
+                eat(TokenType.GT);
+                node = new GreaterThenNode(node,_expr(),token);
+            }
+            else if (token.type==TokenType.LTE) {
+                eat(TokenType.LTE);
+                node = new LessThenEqualNode(node,_expr(),token);
+            }
+            else if (token.type==TokenType.GTE) {
+                eat(TokenType.GTE);
+                node = new GreaterThenEqualNode(node,_expr(),token);
+            } else if (token.type==TokenType.EQUALITY){
+                eat(TokenType.EQUALITY);
+                node = new EqualsNode(node,_expr(),token);
+            }
+            else {
+                eat(TokenType.NOT_EQUALITY);
+                node = new NotEqualsNode(node,_expr(),token);
+            }
+        }
+        return node;
+    }
+
+    private AbstractNode block() {
+        var tok = currentToken;
+        eat(TokenType.L_CURLY);
+        var statements = statement_list();
+        eat(TokenType.R_CURLY);
+        return new BlockNode(statements, tok);
+    }
+
+    private AbstractNode conditional_expr() {
+        eat(TokenType.IF_KEY_WORD);
+        eat(TokenType.L_PAREN);
+        var token = currentToken;
+        var check = expr();
+        var endsWithRCurly = false;
+        eat(TokenType.R_PAREN);
+        var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
+        endsWithRCurly = hasLeftCurly;
+        List<AbstractNode> statements;
+        if (hasLeftCurly) statements = statement_list();
+        else {
+            statements = new ArrayList<>();
+            statements.add(statement());
+        }
+        if (hasLeftCurly) eat(TokenType.R_CURLY);
+
+        var elseIfNodes = new ArrayList<ElseIfNode>();
+        while (this.currentToken.type==TokenType.ELSE_KEY_WORD && lookAhead()!=null && lookAhead().type==TokenType.IF_KEY_WORD) {
+            var elseIfToken = this.currentToken;
+            eat(TokenType.ELSE_KEY_WORD);
+            eat(TokenType.IF_KEY_WORD);
+            eat(TokenType.L_PAREN);
+            var elseIfCheck = expr();
+            eat(TokenType.R_PAREN);
+            var hasElseIfCurly = eatIfOfType(TokenType.L_CURLY);
+            List<AbstractNode>  elseIfStatements;
+            if (hasElseIfCurly) elseIfStatements = statement_list();
+            else {
+                elseIfStatements = new ArrayList<>();
+                elseIfStatements.add(statement());
+            }
+            if (hasElseIfCurly) eat(TokenType.R_CURLY);
+            elseIfNodes.add(
+                new ElseIfNode(
+                    elseIfCheck,
+                    new BlockNode(elseIfStatements, token),
+                    elseIfToken
+                )
+            );
+        }
+        List<AbstractNode> elseStatements;
+        if (this.currentToken.type==TokenType.ELSE_KEY_WORD) {
+            eat(TokenType.ELSE_KEY_WORD);
+            var hasElseCurly = eatIfOfType(TokenType.L_CURLY);
+            if (hasElseCurly) elseStatements = statement_list();
+            else {
+                elseStatements = new ArrayList<>();
+                elseStatements.add(statement());
+            }
+            if (hasElseCurly) eat(TokenType.R_CURLY);
+        } else {
+            elseStatements = new ArrayList<>();
+        }
+        return
+            new IfNode(
+                check,
+                new BlockNode(statements, token),
+                elseIfNodes,
+                new BlockNode(elseStatements, token),
+                token
+            );
+    }
+
+    private AbstractNode return_statement() {
+        var token = currentToken;
+        eat(TokenType.RETURN_KEY_WORD);
+        var expr = expr();
+        return new ReturnNode(expr,token);
+    }
+
+    private AbstractNode while_loop() {
+        eat(TokenType.WHILE_KEY_WORD);
+        eat(TokenType.L_PAREN);
+        var token = currentToken;
+        var check = expr();
+        eat(TokenType.R_PAREN);
+        var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
+        List<AbstractNode> body;
+        if (hasLeftCurly) body = statement_list();
+        else {
+            body = new ArrayList<>();
+            body.add(statement());
+        }
+        if (hasLeftCurly) {
+            eat(TokenType.R_CURLY);
+        }
+        return new WhileLoopNode(check, body,token);
+    }
+
+    private AbstractNode for_loop() {
+        var tok = currentToken;
+        eat(TokenType.FOR_KEY_WORD);
+        eat(TokenType.L_PAREN);
+        var initializeStatements = new ArrayList<AbstractNode>();
+        initializeStatements.add(assignment_statement());
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            initializeStatements.add(assignment_statement());
+        }
+        eat(TokenType.SEMI);
+        var condition = expr();
+        eat(TokenType.SEMI);
+        var loopStatements = new ArrayList<AbstractNode>();
+        loopStatements.add(assignment_expression());
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            loopStatements.add(assignment_expression());
+        }
+        eat(TokenType.R_PAREN);
+        var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
+        List<AbstractNode> body;
+        if (hasLeftCurly) body = statement_list();
+        else {
+            body = new ArrayList<>();
+            body.add(statement());
+        }
+        if (hasLeftCurly) {
+            eat(TokenType.R_CURLY);
+        }
+        return new ForLoopNode(initializeStatements, condition, loopStatements, body, tok);
+    }
+
+    private AbstractNode function_declaration() {
+        var token = currentToken;
+        eat(TokenType.FUNCTION_KEY_WORD);
+        String functionName = null;
+        if (currentToken.type==TokenType.IDENTIFIER) {
+             functionName = identifier();
+        }
+        eat(TokenType.L_PAREN);
+        List<String> formalParameterDeclarations = new ArrayList<>();
+        if (currentToken.type==TokenType.IDENTIFIER) {
+            formalParameterDeclarations.add(identifier());
+        }
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            formalParameterDeclarations.add(identifier());
+        }
+        eat(TokenType.R_PAREN);
+        eatIfOfType(TokenType.L_CURLY);
+        var statements = statement_list();
+        eat(TokenType.R_CURLY);
+        return new FunctionDeclarationNode(functionName,formalParameterDeclarations,statements,token);
+    }
+
+    private AbstractNode array_declaration() {
+        var token = currentToken;
+        eat(TokenType.L_BRACKET);
+        var dataList = new ArrayList<AbstractNode>();
+        dataList.add(assignment_expression());
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            dataList.add(assignment_expression());
+        }
+        eat(TokenType.R_BRACKET);
+        return new ArrayDeclarationNode(dataList, token);
+    }
+
+    private AbstractNode object_declaration() {
+
+        class VariableOrStringLiteral {
+            public String get() {
+                if (currentToken.type==TokenType.IDENTIFIER) {
+                    return identifier();
+                }
+                else {
+                    var val = currentToken.value;
+                    eat(TokenType.STRING_LITERAL);
+                    return val;
+                }
+            }
+        }
+
+        var variableOrStringLiteral = new VariableOrStringLiteral();
+
+        var token = currentToken;
+        eat(TokenType.L_CURLY);
+        var dataMap = new HashMap<String,AbstractNode>();
+        if (currentToken.type==TokenType.IDENTIFIER || currentToken.type==TokenType.STRING_LITERAL) {
+            var name = variableOrStringLiteral.get();
+            eat(TokenType.COLON);
+            dataMap.put(name, assignment_expression());
+        } // or may be empty table
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            if (this.currentToken.type!=TokenType.IDENTIFIER && currentToken.type!=TokenType.STRING_LITERAL) break; // allow trailing comma
+            String name = variableOrStringLiteral.get();
+            eat(TokenType.COLON);
+            dataMap.put(name, assignment_expression());
+        }
+        eat(TokenType.R_CURLY);
+        return new ObjectDeclarationNode(dataMap, token);
+    }
+
+    private AbstractNode var_declaration() {
+        var token = currentToken;
+        eat(TokenType.VAR_KEY_WORD);
+        var variableName = identifier();
+        AbstractNode value = null;
+        if (currentToken.type==TokenType.ASSIGNMENT) {
+            eat(TokenType.ASSIGNMENT);
+            value = expr();
+        }
+        return new VarDeclarationNode(variableName, value, token);
+    }
+
+    private AbstractNode instance_creation() {
+        eat(TokenType.NEW_KEY_WORD);
+        var token = currentToken;
+        var name = identifier();
+        var arguments = new ArrayList<AbstractNode>();
+        eat(TokenType.L_PAREN);
+        arguments.add(assignment_expression());
+        while (currentToken.type==TokenType.COMMA) {
+            eat(TokenType.COMMA);
+            arguments.add(assignment_expression());
+        }
+        eat(TokenType.R_PAREN);
+        return new InstanceCreationNode(name,arguments,token);
+    }
+
+//    private String getRawTokenValue(Token token) {
+//        var indexOfToken = tokens.indexOf(token);
+//        Token previous = null;
+//        Token next = null;
+//        if (indexOfToken>0) previous = tokens.get(indexOfToken-1);
+//        if (indexOfToken<tokens.size()-1) next = tokens.get(indexOfToken+1);
+//        int indexFrom =
+//            previous==null?
+//                currentToken.position-1:
+//                previous.position-1+previous.value.length();
+//        int indexTo =
+//            next==null?
+//                indexFrom+currentToken.value.length()-1:
+//                next.position-1;
+//        return this.program.getSource().substring(indexFrom,indexTo);
+//    }
+
+    public List<AbstractNode> parse() {
+        var statements = statement_list();
+        if (currentToken.type!=TokenType.EOL) {
+            throw new SyntaxErrorException("unexpected symbol",currentToken);
+        }
+        return statements;
+    }
+
+}
