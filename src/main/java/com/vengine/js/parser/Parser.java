@@ -78,10 +78,10 @@ public class Parser extends ParserBase {
         List<AbstractNode> arguments = new ArrayList<>();
         if (currentToken.type != TokenType.R_PAREN) {
             arguments.add(assignment_expression());
-        }
-        while (currentToken.type==TokenType.COMMA) {
-            eat(TokenType.COMMA);
-            arguments.add(assignment_expression());
+            while (currentToken.type==TokenType.COMMA) {
+                eat(TokenType.COMMA);
+                arguments.add(assignment_expression());
+            }
         }
         eat(TokenType.R_PAREN);
         return new FunctionCallNode(fun,arguments,token);
@@ -130,11 +130,6 @@ public class Parser extends ParserBase {
         eat(TokenType.IDENTIFIER);
         return token.value;
     }
-
-//    private AbstractNode empty() {
-//        return new EmptyNode(program,this.currentToken);
-//    }
-
 
     private AbstractNode statement() {
         var token = currentToken;
@@ -318,10 +313,12 @@ public class Parser extends ParserBase {
                         }
                     } else { // method call
                         var arguments = new ArrayList<AbstractNode>();
-                        arguments.add(assignment_expression());
-                        while (currentToken.type==TokenType.COMMA) {
-                            eat(TokenType.COMMA);
+                        if (currentToken.type!=TokenType.R_PAREN) {
                             arguments.add(assignment_expression());
+                            while (currentToken.type==TokenType.COMMA) {
+                                eat(TokenType.COMMA);
+                                arguments.add(assignment_expression());
+                            }
                         }
                         eat(TokenType.R_PAREN);
                         node = new ObjectMethodCallNode(node, memberName, arguments, isOptional, tok);
@@ -453,10 +450,8 @@ public class Parser extends ParserBase {
         eat(TokenType.L_PAREN);
         var token = currentToken;
         var check = expr();
-        var endsWithRCurly = false;
         eat(TokenType.R_PAREN);
         var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
-        endsWithRCurly = hasLeftCurly;
         List<AbstractNode> statements;
         if (hasLeftCurly) statements = statement_list();
         else {
@@ -598,10 +593,12 @@ public class Parser extends ParserBase {
         var token = currentToken;
         eat(TokenType.L_BRACKET);
         var dataList = new ArrayList<AbstractNode>();
-        dataList.add(assignment_expression());
-        while (currentToken.type==TokenType.COMMA) {
-            eat(TokenType.COMMA);
+        if (currentToken.type != TokenType.R_BRACKET) {
             dataList.add(assignment_expression());
+            while (currentToken.type==TokenType.COMMA) {
+                eat(TokenType.COMMA);
+                dataList.add(assignment_expression());
+            }
         }
         eat(TokenType.R_BRACKET);
         return new ArrayDeclarationNode(dataList, token);

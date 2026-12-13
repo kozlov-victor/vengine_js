@@ -142,10 +142,23 @@ public class Lexer {
         return EscapeUtil.unescapeJava(result.toString());
     }
 
-    private void skipComment() {
+    private void skipSingleLineComment() {
         while (true) {
             if (isEOF() || isNewLine(getNextChar())) break;
         }
+    }
+
+    private void skipMultiLineComment() {
+        getNextChar(); // consume the opening '*'; the '/' was already consumed
+        while (!isEOF()) {
+            if (getNextChar() == TokenType.MULTIPLICATION.character
+                    && !isEOF()
+                    && lookAhead() == TokenType.DIVISION.character) {
+                getNextChar();
+                return;
+            }
+        }
+        throw new SyntaxErrorException("unexpected end of multi-line comment", lineNum, colNum);
     }
 
     private Character getNextSignificantChar() {
@@ -155,7 +168,11 @@ public class Lexer {
             if (isWhiteSpace(ch)) continue;
             if (isNewLine(ch)) continue;
             if (ch==TokenType.DIVISION.character && !isEOF() && lookAhead()==TokenType.DIVISION.character) {
-                skipComment();
+                skipSingleLineComment();
+                continue;
+            }
+            if (ch==TokenType.DIVISION.character && !isEOF() && lookAhead()==TokenType.MULTIPLICATION.character) {
+                skipMultiLineComment();
                 continue;
             }
             return ch;

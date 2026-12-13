@@ -1,6 +1,7 @@
 package com.vengine.js;
 
 
+import com.vengine.js.ast.generic.AbstractNode;
 import com.vengine.js.lexer.Lexer;
 import com.vengine.js.lexer.Token;
 import com.vengine.js.parser.Parser;
@@ -29,6 +30,22 @@ public class Main {
                     "closure";
                 })("arg1", "arg2");
                 arr = [];
+                arr = [1,2,3,[],4,5];
+                arr.push(1);
+                arr.push(2);
+                arr.push(3);
+                arr.push([]);
+                arr.push(4);
+                arr.push(5);
+                arr.pop();
+                arr.shift();
+                arr.unshift(1);
+                arr.unshift(2);
+                arr.unshift(3);
+                arr.unshift(4);
+                arr.unshift(5);
+                arr.splice(1, 2);
+                arr.splice(1, 2, 1, 2, 3);
                 """;
 
         var tokens = new Lexer(code).parseTokens();
@@ -37,7 +54,9 @@ public class Main {
         }
         Parser parser = new Parser(tokens);
         var ast = parser.parse();
-        System.out.println(ast);
+        for (AbstractNode abstractNode : ast) {
+            System.out.println(abstractNode);
+        }
 
     }
 }
