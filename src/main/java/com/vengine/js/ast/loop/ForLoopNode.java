@@ -11,15 +11,15 @@ import java.util.List;
 public class ForLoopNode extends AbstractNode {
 
     private final AbstractNode condition;
-    private final List<AbstractNode> initializeStatements;
-    private final List<AbstractNode> loopStatements;
+    private final AbstractNode initializeStatement;
+    private final AbstractNode loopStatement;
     private final List<AbstractNode> body;
 
-    public ForLoopNode(List<AbstractNode> initializeStatements, AbstractNode condition, List<AbstractNode> loopStatements, List<AbstractNode> body, Token token) {
+    public ForLoopNode(AbstractNode initializeStatement, AbstractNode condition, AbstractNode loopStatement, List<AbstractNode> body, Token token) {
         super(token);
-        this.initializeStatements = initializeStatements;
+        this.initializeStatement = initializeStatement;
         this.condition = condition;
-        this.loopStatements = loopStatements;
+        this.loopStatement = loopStatement;
         this.body = body;
     }
 }

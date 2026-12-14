@@ -13,6 +13,7 @@ import com.vengine.js.ast.function.FunctionCallNode;
 import com.vengine.js.ast.function.ReturnNode;
 import com.vengine.js.ast.generic.AbstractNode;
 import com.vengine.js.ast.generic.BlockNode;
+import com.vengine.js.ast.generic.EmptyNode;
 import com.vengine.js.ast.loop.BreakNode;
 import com.vengine.js.ast.loop.ContinueNode;
 import com.vengine.js.ast.loop.ForLoopNode;
@@ -544,20 +545,33 @@ public class Parser extends ParserBase {
         var tok = currentToken;
         eat(TokenType.FOR_KEY_WORD);
         eat(TokenType.L_PAREN);
-        var initializeStatements = new ArrayList<AbstractNode>();
-        initializeStatements.add(assignment_statement());
-        while (currentToken.type==TokenType.COMMA) {
-            eat(TokenType.COMMA);
-            initializeStatements.add(assignment_statement());
+        AbstractNode initializeStatement;
+        if (currentToken.type!=TokenType.SEMI) {
+            if (currentToken.type==TokenType.VAR_KEY_WORD) {
+                initializeStatement = var_declaration();
+            }
+            else {
+                initializeStatement = assignment_statement();
+            }
+        }
+        else {
+            initializeStatement = new EmptyNode(tok);
         }
         eat(TokenType.SEMI);
-        var condition = expr();
+        AbstractNode condition;
+        if (currentToken.type!=TokenType.SEMI) {
+            condition = expr();
+        }
+        else {
+            condition = new EmptyNode(tok);
+        }
         eat(TokenType.SEMI);
-        var loopStatements = new ArrayList<AbstractNode>();
-        loopStatements.add(assignment_expression());
-        while (currentToken.type==TokenType.COMMA) {
-            eat(TokenType.COMMA);
-            loopStatements.add(assignment_expression());
+        AbstractNode loopStatement;
+        if (currentToken.type!=TokenType.R_PAREN) {
+            loopStatement = expr();
+        }
+        else {
+            loopStatement = new EmptyNode(tok);
         }
         eat(TokenType.R_PAREN);
         var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
@@ -570,7 +584,7 @@ public class Parser extends ParserBase {
         if (hasLeftCurly) {
             eat(TokenType.R_CURLY);
         }
-        return new ForLoopNode(initializeStatements, condition, loopStatements, body, tok);
+        return new ForLoopNode(initializeStatement, condition, loopStatement, body, tok);
     }
 
     private AbstractNode function_declaration() {

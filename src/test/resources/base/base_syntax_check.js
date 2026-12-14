@@ -59,3 +59,27 @@ a -= 1;
 a *= 1;
 a /= 1;
 a %= 1;
+
+// for loop 1
+for (i = 0; i < 10; i++) {
+    console.log(i);
+}
+
+// for loop 2
+for (var i = 0; i < 10; i++) {
+    console.log(i);
+}
+
+// for loop 3
+for (var i = 0, j = 1; i < 10; i++, j++) {
+    console.log(i);
+}
+
+// for loop 4
+for (;;) {
+    if (false) continue;
+    break;
+}
+
+// for loop 5
+for (;;) break;
