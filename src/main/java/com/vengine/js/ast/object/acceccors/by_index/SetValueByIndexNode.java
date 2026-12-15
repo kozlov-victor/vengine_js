@@ -18,5 +18,6 @@ public class SetValueByIndexNode extends AbstractNode {
         this.indexNode = indexNode;
         this.valueNode = valueNode;
         this.optional = optional;
+        this.setChildren(targetNode, indexNode, valueNode);
     }
 }

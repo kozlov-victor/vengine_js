@@ -21,5 +21,6 @@ public class ForLoopNode extends AbstractNode {
         this.condition = condition;
         this.loopStatement = loopStatement;
         this.body = body;
+        this.setChildren(body, initializeStatement, condition, loopStatement);
     }
 }

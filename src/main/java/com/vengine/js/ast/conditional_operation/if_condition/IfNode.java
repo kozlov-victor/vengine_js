@@ -29,5 +29,6 @@ public class IfNode extends AbstractNode {
         this.statementNode = statementNode;
         this.elseIfNodes = elseIfNodes;
         this.elseNode = elseNode;
+        this.setChildren(List.copyOf(elseIfNodes), check, statementNode, elseNode);
     }
 }

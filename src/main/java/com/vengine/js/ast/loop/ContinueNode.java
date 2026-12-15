@@ -12,21 +12,8 @@ public class ContinueNode extends AbstractNode {
         super(token);
     }
 
-    private static void checkInLoop(AbstractNode current, Token token) {
-        boolean inLoop = false;
-        AbstractNode node = current;
-        while (node!=null) {
-            if (node instanceof ForLoopNode || node instanceof WhileLoopNode) {
-                inLoop = true;
-                break;
-            }
-            node = node.getParent();
-        }
-//        if (!inLoop) {
-//            throw new SyntaxErrorException(
-//                "inappropriate usage outside of a loop",
-//                token
-//            );
-//        }
+    @Override
+    public void staticCheck(String source) {
+        LoopChecker.checkInLoop(this, source, getToken());
     }
 }

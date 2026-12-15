@@ -16,5 +16,6 @@ public class TernaryOperationNode extends AbstractNode {
         this.conditionNode = conditionNode;
         this.leftOperandNode = leftOperandNode;
         this.rightOperandNode = rightOperandNode;
+        this.setChildren(conditionNode, leftOperandNode, rightOperandNode);
     }
 }

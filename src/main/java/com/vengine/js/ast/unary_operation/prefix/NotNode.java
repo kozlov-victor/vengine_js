@@ -12,5 +12,6 @@ public class NotNode extends AbstractNode {
     public NotNode(AbstractNode node, Token token) {
         super(token);
         this.node = node;
+        this.setChildren(node);
     }
 }

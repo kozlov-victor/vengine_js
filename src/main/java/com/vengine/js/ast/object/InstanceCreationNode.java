@@ -16,5 +16,6 @@ public class InstanceCreationNode extends AbstractNode {
         super(token);
         this.constructorName = constructorName;
         this.arguments = arguments;
+        this.setChildren(arguments);
     }
 }

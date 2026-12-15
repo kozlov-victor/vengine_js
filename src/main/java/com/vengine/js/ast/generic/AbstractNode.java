@@ -16,14 +16,16 @@ public abstract class AbstractNode {
     @Getter private AbstractNode parent;
     private final List<AbstractNode> children = new ArrayList<>();
 
-    public void setChildren(AbstractNode ...children) {
+    public void staticCheck(String source) {}
+
+    protected void setChildren(AbstractNode ...children) {
         this.children.clear();
         for (AbstractNode child : children) {
             setChild(child);
         }
     }
 
-    public void setChildren(List<AbstractNode> list, AbstractNode ...children) {
+    protected void setChildren(List<AbstractNode> list, AbstractNode ...children) {
         this.children.clear();
         for (AbstractNode child : list) {
             setChild(child);
@@ -38,12 +40,12 @@ public abstract class AbstractNode {
         child.parent = this;
     }
 
-    public void visitAllChildren(Visitor visitor) {
+    public void visit(Visitor visitor) {
+        visitor.onVisited(this);
         for (AbstractNode child : children) {
-            var visitChildren = visitor.onVisited(child);
-            if (!visitChildren) continue;
+            visitor.onVisited(child);
             for (AbstractNode c : child.children) {
-                c.visitAllChildren(visitor);
+                c.visit(visitor);
             }
         }
     }

@@ -14,5 +14,6 @@ public class BlockNode extends AbstractNode {
     public BlockNode(List<AbstractNode> body, Token token) {
         super(token);
         this.body = body;
+        this.setChildren(body);
     }
 }

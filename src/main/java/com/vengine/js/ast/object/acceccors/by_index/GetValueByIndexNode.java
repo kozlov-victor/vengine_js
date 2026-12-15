@@ -16,5 +16,6 @@ public class GetValueByIndexNode extends AbstractNode {
         this.targetNode = targetNode;
         this.indexNode = indexNode;
         this.optional = optional;
+        this.setChildren(targetNode, indexNode);
     }
 }

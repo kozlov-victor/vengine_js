@@ -10,4 +10,9 @@ public class BreakNode extends AbstractNode {
     public BreakNode(Token token) {
         super(token);
     }
+
+    @Override
+    public void staticCheck(String source) {
+        LoopChecker.checkInLoop(this, source, getToken());
+    }
 }

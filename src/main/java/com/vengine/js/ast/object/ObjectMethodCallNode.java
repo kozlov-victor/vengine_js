@@ -20,5 +20,6 @@ public class ObjectMethodCallNode extends AbstractNode {
         this.methodName = methodName;
         this.optional = optional;
         this.arguments = arguments;
+        this.setChildren(arguments, object);
     }
 }

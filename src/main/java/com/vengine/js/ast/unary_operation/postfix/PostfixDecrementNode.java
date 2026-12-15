@@ -8,10 +8,11 @@ import lombok.ToString;
 @ToString
 public class PostfixDecrementNode extends AbstractNode {
 
-    private final VariableNode variableNode;
+    private final VariableNode node;
 
-    public PostfixDecrementNode(VariableNode variableNode, Token token) {
+    public PostfixDecrementNode(VariableNode node, Token token) {
         super(token);
-        this.variableNode = variableNode;
+        this.node = node;
+        this.setChildren(node);
     }
 }

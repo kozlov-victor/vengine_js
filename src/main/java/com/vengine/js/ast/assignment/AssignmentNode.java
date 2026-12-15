@@ -8,11 +8,12 @@ import lombok.ToString;
 public class AssignmentNode extends AbstractNode {
 
     public final String varName;
-    public AbstractNode expression;
+    public final AbstractNode expression;
 
     public AssignmentNode(String varName, AbstractNode expression, Token token) {
         super(token);
         this.varName = varName;
         this.expression = expression;
+        this.setChildren(expression);
     }
 }

@@ -8,10 +8,11 @@ import lombok.ToString;
 @ToString
 public class PrefixIncrementNode extends AbstractNode {
 
-    private final VariableNode variableNode;
+    private final VariableNode node;
 
-    public PrefixIncrementNode(VariableNode variableNode, Token token) {
+    public PrefixIncrementNode(VariableNode node, Token token) {
         super(token);
-        this.variableNode = variableNode;
+        this.node = node;
+        this.setChildren(node);
     }
 }

@@ -12,5 +12,6 @@ public class UnaryMinusNode extends AbstractNode {
     public UnaryMinusNode(AbstractNode node, Token token) {
         super(token);
         this.node = node;
+        this.setChildren(node);
     }
 }

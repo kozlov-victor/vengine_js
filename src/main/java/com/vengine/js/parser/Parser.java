@@ -1,5 +1,6 @@
 package com.vengine.js.parser;
 
+import com.vengine.js.ast.Visitor;
 import com.vengine.js.ast.assignment.AssignmentNode;
 import com.vengine.js.ast.binary_operation.*;
 import com.vengine.js.ast.conditional_operation.*;
@@ -688,11 +689,19 @@ public class Parser extends ParserBase {
         return new InstanceCreationNode(name,arguments,token);
     }
 
+    private void staticCheck(List<AbstractNode> nodes) {
+        Visitor visitor = node -> node.staticCheck(source);
+        for (AbstractNode node : nodes) {
+            node.visit(visitor);
+        }
+    }
+
     public List<AbstractNode> parse() {
         var statements = statement_list();
         if (currentToken.type!=TokenType.EOL) {
             throw new SyntaxErrorException("unexpected symbol", source, currentToken);
         }
+        staticCheck(statements);
         return statements;
     }
 

@@ -20,5 +20,6 @@ public class ElseIfNode extends AbstractNode {
         super(token);
         this.ifCheck = ifCheck;
         this.statement = statement;
+        this.setChildren(ifCheck, statement);
     }
 }

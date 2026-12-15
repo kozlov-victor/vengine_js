@@ -16,5 +16,6 @@ public class WhileLoopNode extends AbstractNode {
         super(token);
         this.condition = condition;
         this.body = body;
+        this.setChildren(body, condition);
     }
 }

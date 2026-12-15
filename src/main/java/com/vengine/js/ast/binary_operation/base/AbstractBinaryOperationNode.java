@@ -9,9 +9,10 @@ public abstract class AbstractBinaryOperationNode extends AbstractNode {
     protected final AbstractNode left;
     protected final AbstractNode right;
 
-    public AbstractBinaryOperationNode(AbstractNode left, AbstractNode right, Token token) {
+    protected AbstractBinaryOperationNode(AbstractNode left, AbstractNode right, Token token) {
         super(token);
         this.left = left;
         this.right = right;
+        this.setChildren(left, right);
     }
 }

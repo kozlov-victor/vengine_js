@@ -14,6 +14,7 @@ public class ArrayDeclarationNode extends AbstractNode {
     public ArrayDeclarationNode(List<AbstractNode> data, Token token) {
         super(token);
         this.data = data;
+        this.setChildren(data);
     }
 
 }

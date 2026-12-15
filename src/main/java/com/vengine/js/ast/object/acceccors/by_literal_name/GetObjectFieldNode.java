@@ -16,6 +16,7 @@ public class GetObjectFieldNode extends AbstractNode {
         this.targetNode = targetNode;
         this.fieldName = fieldName;
         this.optional = optional;
+        this.setChildren(targetNode);
     }
 
 }
