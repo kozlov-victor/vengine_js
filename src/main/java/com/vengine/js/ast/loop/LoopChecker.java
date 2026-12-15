@@ -12,11 +12,9 @@ public class LoopChecker {
     public static void checkInLoop(AbstractNode current, String source, Token token) {
         boolean inLoop = false;
         AbstractNode node = current.getParent();
-        System.out.println("Checking inLoop " + node);
         while (node!=null) {
-            if (node instanceof ForLoopNode || node instanceof WhileLoopNode) {
+            if (node instanceof ForLoopNode || node instanceof WhileLoopNode || node instanceof ForInLoopNode) {
                 inLoop = true;
-                System.out.println("Checking inLoop " + node);
                 break;
             }
             node = node.getParent();

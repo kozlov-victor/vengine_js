@@ -17,6 +17,7 @@ import com.vengine.js.ast.generic.BlockNode;
 import com.vengine.js.ast.generic.EmptyNode;
 import com.vengine.js.ast.loop.BreakNode;
 import com.vengine.js.ast.loop.ContinueNode;
+import com.vengine.js.ast.loop.ForInLoopNode;
 import com.vengine.js.ast.loop.ForLoopNode;
 import com.vengine.js.ast.loop.WhileLoopNode;
 import com.vengine.js.ast.object.InstanceCreationNode;
@@ -246,7 +247,6 @@ public class Parser extends ParserBase {
                 "unexpected token, expected expression, but '" + token.type + "' found",
                 source, token
             );
-            //result = empty();
         }
         return postfix_operator(result);
     }
@@ -416,32 +416,23 @@ public class Parser extends ParserBase {
         while (
                 currentToken.type==TokenType.LT || currentToken.type==TokenType.GT ||
                 currentToken.type==TokenType.LTE || currentToken.type==TokenType.GTE ||
-                currentToken.type==TokenType.EQUALITY || currentToken.type==TokenType.NOT_EQUALITY
+                currentToken.type==TokenType.EQUALITY || currentToken.type==TokenType.NOT_EQUALITY ||
+                currentToken.type==TokenType.IN_KEY_WORD || currentToken.type==TokenType.INSTANCEOF_KEY_WORD
         ) {
             var token = currentToken;
-            if (token.type==TokenType.LT) {
-                eat(TokenType.LT);
-                node = new LessThenNode(node,_expr(),token);
-            }
-            else if (token.type==TokenType.GT) {
-                eat(TokenType.GT);
-                node = new GreaterThenNode(node,_expr(),token);
-            }
-            else if (token.type==TokenType.LTE) {
-                eat(TokenType.LTE);
-                node = new LessThenEqualNode(node,_expr(),token);
-            }
-            else if (token.type==TokenType.GTE) {
-                eat(TokenType.GTE);
-                node = new GreaterThenEqualNode(node,_expr(),token);
-            } else if (token.type==TokenType.EQUALITY){
-                eat(TokenType.EQUALITY);
-                node = new EqualsNode(node,_expr(),token);
-            }
-            else {
-                eat(TokenType.NOT_EQUALITY);
-                node = new NotEqualsNode(node,_expr(),token);
-            }
+            eat(token.type);
+            var expr = _expr();
+            node = switch (token.type) {
+                case LT -> new LessThenNode(node,expr,token);
+                case GT -> new GreaterThenNode(node,expr,token);
+                case LTE -> new LessThenEqualNode(node,expr,token);
+                case GTE -> new GreaterThenEqualNode(node,expr,token);
+                case EQUALITY -> new EqualsNode(node,expr,token);
+                case NOT_EQUALITY -> new NotEqualsNode(node,expr,token);
+                case IN_KEY_WORD -> new InNode(node,expr,token);
+                case INSTANCEOF_KEY_WORD -> new InstanceOfNode(node,expr,token);
+                default -> throw new IllegalStateException("Unexpected value: " + token.type);
+            };
         }
         return node;
     }
@@ -449,9 +440,15 @@ public class Parser extends ParserBase {
     private AbstractNode block() {
         var tok = currentToken;
         eat(TokenType.L_CURLY);
-        var statements = statement_list();
+        List<AbstractNode> body;
+        if (currentToken.type!=TokenType.R_CURLY) {
+            body = statement_list();
+        }
+        else {
+            body = new ArrayList<>();
+        }
         eat(TokenType.R_CURLY);
-        return new BlockNode(statements, tok);
+        return new BlockNode(body, tok);
     }
 
     private AbstractNode conditional_expr() {
@@ -529,17 +526,23 @@ public class Parser extends ParserBase {
         var token = currentToken;
         var check = expr();
         eat(TokenType.R_PAREN);
+        var body = loop_body();
+        return new WhileLoopNode(check, body,token);
+    }
+
+    private List<AbstractNode> loop_body() {
         var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
-        List<AbstractNode> body;
-        if (hasLeftCurly) body = statement_list();
-        else {
-            body = new ArrayList<>();
-            body.add(statement());
-        }
+        List<AbstractNode> body = new ArrayList<>();
         if (hasLeftCurly) {
+            if (currentToken.type!=TokenType.R_CURLY) {
+                body = statement_list();
+            }
             eat(TokenType.R_CURLY);
         }
-        return new WhileLoopNode(check, body,token);
+        else {
+            body.add(statement());
+        }
+        return body;
     }
 
     private AbstractNode for_loop() {
@@ -551,12 +554,37 @@ public class Parser extends ParserBase {
             if (currentToken.type==TokenType.VAR_KEY_WORD) {
                 initializeStatement = var_declaration();
             }
+            else if (
+                    currentToken.type==TokenType.IDENTIFIER &&
+                    lookAhead()!=null &&
+                    lookAhead().type==TokenType.IN_KEY_WORD
+            ) {
+                var target = currentToken;
+                eat(TokenType.IDENTIFIER);
+                initializeStatement = new VariableNode(target.value, target);
+            }
             else {
-                initializeStatement = assignment_statement();
+                initializeStatement = expr();
             }
         }
         else {
             initializeStatement = new EmptyNode(tok);
+        }
+        if (currentToken.type==TokenType.IN_KEY_WORD) {
+            if (
+                    !(initializeStatement instanceof VarDeclarationNode) &&
+                    !(initializeStatement instanceof VariableNode)
+            ) {
+                throw new SyntaxErrorException(
+                    "for-in variable declaration without an initializer",
+                    source, initializeStatement.getToken()
+                );
+            }
+            eat(TokenType.IN_KEY_WORD);
+            var iterableObject = expr();
+            eat(TokenType.R_PAREN);
+            var body = loop_body();
+            return new ForInLoopNode(initializeStatement, iterableObject, body, tok);
         }
         eat(TokenType.SEMI);
         AbstractNode condition;
@@ -575,16 +603,7 @@ public class Parser extends ParserBase {
             loopStatement = new EmptyNode(tok);
         }
         eat(TokenType.R_PAREN);
-        var hasLeftCurly = eatIfOfType(TokenType.L_CURLY);
-        List<AbstractNode> body;
-        if (hasLeftCurly) body = statement_list();
-        else {
-            body = new ArrayList<>();
-            body.add(statement());
-        }
-        if (hasLeftCurly) {
-            eat(TokenType.R_CURLY);
-        }
+        var body = loop_body();
         return new ForLoopNode(initializeStatement, condition, loopStatement, body, tok);
     }
 
@@ -606,7 +625,13 @@ public class Parser extends ParserBase {
         }
         eat(TokenType.R_PAREN);
         eatIfOfType(TokenType.L_CURLY);
-        var statements = statement_list();
+        List<AbstractNode> statements;
+        if (currentToken.type!=TokenType.R_CURLY) {
+            statements = statement_list();
+        }
+        else {
+            statements = new ArrayList<>();
+        }
         eat(TokenType.R_CURLY);
         return new FunctionDeclarationNode(functionName,formalParameterDeclarations,statements,token);
     }

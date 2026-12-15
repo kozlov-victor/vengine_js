@@ -9,6 +9,8 @@ var fn = function fnName(a,b,c,d){
     console.log(a + b + c + d);
     return 1;
 };
+
+var fn2 = function(){};
 /*
  *
  multiline comment
@@ -60,6 +62,9 @@ a *= 1;
 a /= 1;
 a %= 1;
 
+// for loop 0
+for (i = 0; i < 10; i++) {}
+
 // for loop 1
 for (i = 0; i < 10; i++) {
     console.log(i);
@@ -83,3 +88,11 @@ for (;;) {
 
 // for loop 5
 for (;;) break;
+
+// for in
+for (var key in obj) {}
+for (key in obj) {}
+
+// in, instanceof
+'test' in window;
+null instanceof Array;

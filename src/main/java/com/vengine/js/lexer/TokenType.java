@@ -57,6 +57,7 @@ public enum TokenType {
     CONTINUE_KEY_WORD(null,"continue",true),
     RETURN_KEY_WORD(null,"return",true),
     IN_KEY_WORD(null,"in",true),
+    INSTANCEOF_KEY_WORD(null,"instanceof",true),
     NEW_KEY_WORD(null,"new",true),
     VAR_KEY_WORD(null,"var",true),
     NULL_KEY_WORD(null,"null",true),
