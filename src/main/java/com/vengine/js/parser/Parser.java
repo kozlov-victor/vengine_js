@@ -181,6 +181,10 @@ public class Parser extends ParserBase {
             eat(token.type);
             result = new NotNode(factor(),token);
         }
+        else if (token.type == TokenType.VOID_KEY_WORD) {
+            eat(TokenType.VOID_KEY_WORD);
+            result = new VoidNode(factor(),token);
+        }
         else if (token.type == TokenType.INCREMENT) {
             eat(TokenType.INCREMENT);
             var tok = currentToken;

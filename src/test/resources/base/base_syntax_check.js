@@ -1,4 +1,5 @@
 // variables
+this;
 a = (1 + 2) * 2;
 b = a + 2;
 var c;
@@ -96,3 +97,10 @@ for (key in obj) {}
 // in, instanceof
 'test' in window;
 null instanceof Array;
+
+// void expression
+void 0;
+void 1+1;
+void function test() {
+    console.log("test function executed");
+};
