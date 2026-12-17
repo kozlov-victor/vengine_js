@@ -7,14 +7,14 @@ public final class JsArray extends JsObject {
     private long length;
 
     @Override
-    public JsValue getByIndex(JsValue index) {
+    public JsValue getProperty(JsValue index) {
         var key = JsPropertyKey.from(index);
         if (key.equals("length")) return new JsNumber(length);
         return getProperty(key);
     }
 
     @Override
-    public void setByIndex(JsValue index, JsValue value) {
+    public void setProperty(JsValue index, JsValue value) {
         var key = JsPropertyKey.from(index);
         if (key.equals("length")) {
             if (!(value instanceof JsNumber number) || !Double.isFinite(number.value())

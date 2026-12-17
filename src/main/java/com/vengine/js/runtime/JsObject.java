@@ -10,13 +10,18 @@ public class JsObject implements JsValue {
     private final Map<String, JsValue> properties = new HashMap<>();
 
     @Override
-    public JsValue getByIndex(JsValue index) {
-        return getProperty(JsPropertyKey.from(index));
+    public JsValue getProperty(JsValue property) {
+        return getProperty(JsPropertyKey.from(property));
     }
 
     @Override
-    public void setByIndex(JsValue index, JsValue value) {
+    public void setProperty(JsValue index, JsValue value) {
         setProperty(JsPropertyKey.from(index), value);
+    }
+
+    @Override
+    public JsValue toJsString() {
+        return new JsString("[object Object]");
     }
 
     protected JsValue getProperty(String key) {

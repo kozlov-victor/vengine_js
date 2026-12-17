@@ -9,7 +9,7 @@ public record JsString(String value) implements JsValue {
     }
 
     @Override
-    public JsValue getByIndex(JsValue index) {
+    public JsValue getProperty(JsValue index) {
         var key = JsPropertyKey.from(index);
         if (key.equals("length")) return new JsNumber(value.length());
         long elementIndex = JsPropertyKey.arrayIndex(key);
@@ -20,7 +20,12 @@ public record JsString(String value) implements JsValue {
     }
 
     @Override
-    public void setByIndex(JsValue index, JsValue value) {
-        JsValue.super.setByIndex(index, value);
+    public void setProperty(JsValue index, JsValue value) {
+        JsValue.super.setProperty(index, value);
+    }
+
+    @Override
+    public JsValue toJsString() {
+        return this;
     }
 }

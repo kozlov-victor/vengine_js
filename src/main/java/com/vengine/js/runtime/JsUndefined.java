@@ -6,14 +6,4 @@ public final class JsUndefined implements JsValue {
 
     private JsUndefined() {
     }
-
-    @Override
-    public JsValue getByIndex(JsValue index) {
-        return JsValue.super.getByIndex(index);
-    }
-
-    @Override
-    public void setByIndex(JsValue index, JsValue value) {
-        JsValue.super.setByIndex(index, value);
-    }
 }
