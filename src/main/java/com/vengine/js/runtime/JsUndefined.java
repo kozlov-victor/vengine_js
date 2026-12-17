@@ -6,4 +6,9 @@ public final class JsUndefined implements JsValue {
 
     private JsUndefined() {
     }
+
+    @Override
+    public JsValue toJsString() {
+        return new JsString("undefined");
+    }
 }

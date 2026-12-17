@@ -6,4 +6,9 @@ public final class JsNull implements JsValue {
 
     private JsNull() {
     }
+
+    @Override
+    public JsValue toJsString() {
+        return new JsString("null");
+    }
 }

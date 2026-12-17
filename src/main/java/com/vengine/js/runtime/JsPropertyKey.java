@@ -31,7 +31,7 @@ final class JsPropertyKey {
         return result < MAX_ARRAY_LENGTH ? result : -1;
     }
 
-    private static String numberToString(double value) {
+    static String numberToString(double value) {
         if (Double.isNaN(value)) return "NaN";
         if (value == Double.POSITIVE_INFINITY) return "Infinity";
         if (value == Double.NEGATIVE_INFINITY) return "-Infinity";
