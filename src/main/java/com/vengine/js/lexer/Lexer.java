@@ -103,15 +103,6 @@ public class Lexer {
         }
         if (result.startsWith(".")) result="0"+result;
         else if (result.endsWith(".")) result+="0";
-        if (!isEOF()) {
-            var nextChar = lookAhead();
-            if (hasPoint && isOneOf(nextChar,'D','d','F','f','b','N','n')) {
-                result+=String.valueOf(getNextChar()).toUpperCase(Locale.ROOT);
-            }
-            else if (!hasPoint && isOneOf(nextChar,'L','l','I','i','D','d','F','f','N','n')) {
-                result+=String.valueOf(getNextChar()).toUpperCase(Locale.ROOT);
-            }
-        }
         return result;
     }
 
