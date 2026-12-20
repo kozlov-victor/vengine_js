@@ -10,13 +10,53 @@ import java.util.Deque;
 public final class BytecodeVirtualMachine {
 
     private final Deque<JsValue> stack = new ArrayDeque<>();
+    private final Deque<JsContext> contextStack = new ArrayDeque<>();
+    private int instructionPointer;
+    private int instructionCount;
 
     JsValue execute(BytecodeProgram program, JsContext context) {
-        for (Instruction instruction : program.instructions()) {
+        stack.clear();
+        contextStack.clear();
+        contextStack.push(context);
+        instructionPointer = 0;
+        instructionCount = program.instructions().size();
+        while (instructionPointer < instructionCount) {
+            Instruction instruction = program.instructions().get(instructionPointer++);
             instruction.doOperations(this, context);
         }
         if (stack.isEmpty()) return JsUndefined.INSTANCE;
         else return stack.pop();
+    }
+
+    JsContext currentContext() {
+        if (contextStack.isEmpty()) {
+            throw new IllegalStateException("Context stack is empty");
+        }
+        return contextStack.peek();
+    }
+
+    void enterScope(Instruction instruction) {
+        contextStack.push(currentContext().createChild());
+    }
+
+    void exitScope(Instruction instruction) {
+        if (contextStack.size() <= 1) {
+            throw new IllegalStateException(
+                    "Cannot exit root context at line " + instruction.token().lineNum
+                            + " col " + instruction.token().colNum
+            );
+        }
+        contextStack.pop();
+    }
+
+    void jump(int target, Instruction instruction) {
+        if (target < 0 || target > instructionCount) {
+            throw new IllegalStateException(
+                    "Invalid jump target " + target + " at line " + instruction.token().lineNum
+                            + " col " + instruction.token().colNum
+            );
+        }
+        instructionPointer = target;
     }
 
     private void assertNotEmpty(Instruction instruction) {
@@ -34,12 +74,7 @@ public final class BytecodeVirtualMachine {
 
     void push(JsValue value) {
         stack.add(value);
-        System.out.printf("pushed to stack. Current:" + stack);
-    }
-
-    JsValue take(Instruction instruction) {
-        assertNotEmpty(instruction);
-        return stack.peekLast();
+        //System.out.printf("pushed to stack. Current:" + stack);
     }
 
 }

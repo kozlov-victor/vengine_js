@@ -28,7 +28,7 @@ public interface Instruction {
     record Load(String name, Token token) implements Instruction {
         @Override
         public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
-            JsValue value = context.getVariable(name);
+            JsValue value = vm.currentContext().getVariable(name);
             vm.push(value);
             //System.out.println("Load: load " + value + " by name '" + name + "'");
         }
@@ -42,12 +42,45 @@ public interface Instruction {
         @Override
         public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
             JsValue value = vm.pop(this);
-            context.setVariable(name, value);
+            vm.currentContext().setVariable(name, value);
             //System.out.println("Declare: declared variable '" + name + "' with value " + value);
         }
         @Override
         public void printAsm(PrintStream out) {
             out.println(this.getClass().getSimpleName() + " '" + name + "'");
+        }
+    }
+
+    record Assign(String name, Token token) implements Instruction {
+        @Override
+        public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
+            vm.currentContext().assignVariable(name, vm.pop(this));
+        }
+        @Override
+        public void printAsm(PrintStream out) {
+            out.println(this.getClass().getSimpleName() + " '" + name + "'");
+        }
+    }
+
+    record EnterScope(Token token) implements Instruction {
+        @Override
+        public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
+            vm.enterScope(this);
+        }
+        @Override
+        public void printAsm(PrintStream out) {
+            out.println(this.getClass().getSimpleName());
+        }
+    }
+
+    record ExitScope(Token token) implements Instruction {
+        @Override
+        public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
+            vm.exitScope(this);
+        }
+        @Override
+        public void printAsm(PrintStream out) {
+            out.println(this.getClass().getSimpleName());
         }
     }
 
@@ -63,6 +96,41 @@ public interface Instruction {
         @Override
         public void printAsm(PrintStream out) {
             out.println(this.getClass().getSimpleName());
+        }
+    }
+
+    record GreaterThan(Token token) implements Instruction {
+        @Override
+        public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
+            JsValue right = vm.pop(this);
+            JsValue left = vm.pop(this);
+            vm.push(JsOperations.greaterThan(left, right));
+        }
+        @Override
+        public void printAsm(PrintStream out) {
+            out.println(this.getClass().getSimpleName());
+        }
+    }
+
+    record JumpIfFalse(int target, Token token) implements Instruction {
+        @Override
+        public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
+            if (!JsOperations.isTruthy(vm.pop(this))) vm.jump(target, this);
+        }
+        @Override
+        public void printAsm(PrintStream out) {
+            out.println(this.getClass().getSimpleName() + " " + target);
+        }
+    }
+
+    record Jump(int target, Token token) implements Instruction {
+        @Override
+        public void doOperations(BytecodeVirtualMachine vm, JsContext context) {
+            vm.jump(target, this);
+        }
+        @Override
+        public void printAsm(PrintStream out) {
+            out.println(this.getClass().getSimpleName() + " " + target);
         }
     }
 }

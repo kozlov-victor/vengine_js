@@ -9,7 +9,7 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class ElseIfNode extends AbstractNode {
 
-    private final AbstractNode ifCheck;
+    @Getter private final AbstractNode ifCheck;
     @Getter private final BlockNode statement;
 
     public ElseIfNode(

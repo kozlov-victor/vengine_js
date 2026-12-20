@@ -14,6 +14,20 @@ public final class JsOperations {
         return new JsNumber(toNumber(leftPrimitive) + toNumber(rightPrimitive));
     }
 
+    public static JsBoolean greaterThan(JsValue left, JsValue right) {
+        return new JsBoolean(toNumber(toPrimitive(left)) > toNumber(toPrimitive(right)));
+    }
+
+    public static boolean isTruthy(JsValue value) {
+        if (value instanceof JsUndefined || value instanceof JsNull) return false;
+        if (value instanceof JsBoolean bool) return bool.value();
+        if (value instanceof JsNumber number) {
+            return number.value() != 0 && !Double.isNaN(number.value());
+        }
+        if (value instanceof JsString string) return !string.value().isEmpty();
+        return true;
+    }
+
     public static JsValue toPrimitive(JsValue value) {
         if (!(value instanceof JsObject)) return value;
         var primitive = value.valueOf();

@@ -12,7 +12,7 @@ import java.util.List;
 @ToString(callSuper = true)
 public class IfNode extends AbstractNode {
 
-    private final AbstractNode check;
+    @Getter private final AbstractNode check;
     @Getter private final BlockNode statementNode;
     @Getter private final List<ElseIfNode> elseIfNodes;
     @Getter private final BlockNode elseNode;

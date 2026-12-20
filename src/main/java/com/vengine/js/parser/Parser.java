@@ -10,6 +10,7 @@ import com.vengine.js.ast.declaration.ArrayDeclarationNode;
 import com.vengine.js.ast.declaration.FunctionDeclarationNode;
 import com.vengine.js.ast.declaration.ObjectDeclarationNode;
 import com.vengine.js.ast.declaration.VarDeclarationNode;
+import com.vengine.js.ast.declaration.VarDeclarationListNode;
 import com.vengine.js.ast.function.FunctionCallNode;
 import com.vengine.js.ast.function.ReturnNode;
 import com.vengine.js.ast.generic.AbstractNode;
@@ -694,13 +695,19 @@ public class Parser extends ParserBase {
     private AbstractNode var_declaration() {
         var token = currentToken;
         eat(TokenType.VAR_KEY_WORD);
-        var variableName = identifier();
-        AbstractNode value = null;
-        if (currentToken.type==TokenType.ASSIGNMENT) {
-            eat(TokenType.ASSIGNMENT);
-            value = expr();
-        }
-        return new VarDeclarationNode(variableName, value, token);
+        List<VarDeclarationNode> declarations = new ArrayList<>();
+        do {
+            var variableName = identifier();
+            AbstractNode value = null;
+            if (currentToken.type==TokenType.ASSIGNMENT) {
+                eat(TokenType.ASSIGNMENT);
+                value = assignment_expression();
+            }
+            declarations.add(new VarDeclarationNode(variableName, value, token));
+        } while (eatIfOfType(TokenType.COMMA));
+
+        if (declarations.size()==1) return declarations.getFirst();
+        return new VarDeclarationListNode(declarations, token);
     }
 
     private AbstractNode instance_creation() {
