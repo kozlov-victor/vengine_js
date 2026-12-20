@@ -58,14 +58,14 @@ public class JsonParser extends ParserBase {
         eat(TokenType.L_CURLY);
         var dataMap = new HashMap<String,AbstractNode>();
         if (currentToken.type==TokenType.STRING_LITERAL) {
-            var name = string_literal().getRawValue();
+            var name = string_literal().getToken().value;
             eat(TokenType.COLON);
             dataMap.put(name, parse());
         } // or may be empty table
         while (currentToken.type==TokenType.COMMA) {
             eat(TokenType.COMMA);
             if (this.currentToken.type!=TokenType.STRING_LITERAL) break; // allow trailing comma
-            var name = string_literal().getRawValue();
+            var name = string_literal().getToken().value;
             eat(TokenType.COLON);
             dataMap.put(name, parse());
         }

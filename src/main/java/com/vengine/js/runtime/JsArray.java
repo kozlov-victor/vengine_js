@@ -54,7 +54,7 @@ public final class JsArray extends JsObject {
                 if (i > 0) result.append(',');
                 var element = getProperty(Long.toString(i));
                 if (!(element instanceof JsNull || element instanceof JsUndefined)) {
-                    result.append(JsOperations.toJsString(element));
+                    result.append(JsOperations.toString(element));
                 }
             }
             return new JsString(result.toString());

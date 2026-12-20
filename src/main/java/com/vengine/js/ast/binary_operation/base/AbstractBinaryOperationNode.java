@@ -6,8 +6,8 @@ import lombok.ToString;
 
 @ToString
 public abstract class AbstractBinaryOperationNode extends AbstractNode {
-    protected final AbstractNode left;
-    protected final AbstractNode right;
+    public final AbstractNode left;
+    public final AbstractNode right;
 
     protected AbstractBinaryOperationNode(AbstractNode left, AbstractNode right, Token token) {
         super(token);

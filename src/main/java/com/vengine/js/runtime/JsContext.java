@@ -24,16 +24,16 @@ public class JsContext {
         return new JsContext(this);
     }
 
-    public void declare(String name, JsValue value) {
+    public void setVariable(String name, JsValue value) {
         validateName(name);
         variables.put(name, Objects.requireNonNull(value, "value"));
     }
 
-    public JsValue get(String name) {
+    public JsValue getVariable(String name) {
         return findContext(name).variables.get(name);
     }
 
-    public void assign(String name, JsValue value) {
+    public void assignVariable(String name, JsValue value) {
         Objects.requireNonNull(value, "value");
         findContext(name).variables.put(name, value);
     }
